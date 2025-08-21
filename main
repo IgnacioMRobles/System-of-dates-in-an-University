@@ -1,0 +1,243 @@
+import random
+
+# Definir constantes
+MAX_ESTUDIANTES = 8
+MAX_MODERADORES = 4
+MAX_INTENTOS = 3
+
+# Definir estructuras de datos
+estudiantes = []
+moderadores = []
+reportes = []
+likes = []
+
+# Función para inicializar la matriz de likes
+def inicializar_likes():
+    global likes
+    likes = [[0 for _ in range(len(estudiantes))] for _ in range(len(estudiantes))]
+    for i in range(len(estudiantes)):
+        for j in range(len(estudiantes)):
+            if i != j:
+                likes[i][j] = random.randint(0, 1)
+
+# Función para registrar un estudiante
+def registrar_estudiante():
+    global estudiantes
+    if len(estudiantes) < MAX_ESTUDIANTES:
+        nombre = input("Ingrese el nombre del estudiante: ")
+        fecha_nacimiento = input("Ingrese la fecha de nacimiento del estudiante (YYYY-MM-DD): ")
+        sexo = input("Ingrese el sexo del estudiante (M/F): ")
+        biografia = input("Ingrese la biografía del estudiante: ")
+        hobbies = input("Ingrese los hobbies del estudiante: ")
+        estudiantes.append({
+            "nombre": nombre,
+            "fecha_nacimiento": fecha_nacimiento,
+            "sexo": sexo,
+            "biografia": biografia,
+            "hobbies": hobbies,
+            "estado": "ACTIVO"
+        })
+        print("Estudiante registrado con éxito.")
+    else:
+        print("No se pueden registrar más estudiantes.")
+
+# Función para registrar un moderador
+def registrar_moderador():
+    global moderadores
+    if len(moderadores) < MAX_MODERADORES:
+        nombre = input("Ingrese el nombre del moderador: ")
+        moderadores.append({
+            "nombre": nombre,
+            "estado": "ACTIVO"
+        })
+        print("Moderador registrado con éxito.")
+    else:
+        print("No se pueden registrar más moderadores.")
+
+# Función para loguear un usuario
+def loguear_usuario():
+    global estudiantes
+    global moderadores
+    tipo_usuario = input("Ingrese el tipo de usuario (E/M): ")
+    if tipo_usuario.upper() == "E":
+        nombre = input("Ingrese el nombre del estudiante: ")
+        for estudiante in estudiantes:
+            if estudiante["nombre"] == nombre and estudiante["estado"] == "ACTIVO":
+                return estudiante
+        print("Estudiante no encontrado o inactivo.")
+        return None
+    elif tipo_usuario.upper() == "M":
+        nombre = input("Ingrese el nombre del moderador: ")
+        for moderador in moderadores:
+            if moderador["nombre"] == nombre and moderador["estado"] == "ACTIVO":
+                return moderador
+        print("Moderador no encontrado o inactivo.")
+        return None
+    else:
+        print("Tipo de usuario inválido.")
+        return None
+
+# Función para gestionar el perfil de un estudiante
+def gestionar_perfil_estudiante(estudiante):
+    print("1. Editar mis datos personales")
+    print("2. Eliminar mi perfil")
+    opcion = input("Ingrese la opción deseada: ")
+    if opcion == "1":
+        estudiante["nombre"] = input("Ingrese el nuevo nombre: ")
+        estudiante["fecha_nacimiento"] = input("Ingrese la nueva fecha de nacimiento (YYYY-MM-DD): ")
+        estudiante["sexo"] = input("Ingrese el nuevo sexo (M/F): ")
+        estudiante["biografia"] = input("Ingrese la nueva biografía: ")
+        estudiante["hobbies"] = input("Ingrese los nuevos hobbies: ")
+        print("Datos personales actualizados con éxito.")
+    elif opcion == "2":
+        confirmacion = input("¿Está seguro de que desea eliminar su perfil? (S/N): ")
+        if confirmacion.upper() == "S":
+            estudiante["estado"] = "INACTIVO"
+            print("Perfil eliminado con éxito.")
+        else:
+            print("Operación cancelada.")
+
+# Función para gestionar candidatos
+def gestionar_candidatos(estudiante):
+    print("1. Ver candidatos")
+    print("2. Reportar un candidato")
+    opcion = input("Ingrese la opción deseada: ")
+    if opcion == "1":
+        for candidato in estudiantes:
+            if candidato != estudiante:
+                print(f"Nombre: {candidato['nombre']}")
+                print(f"Fecha de nacimiento: {candidato['fecha_nacimiento']}")
+                print(f"Edad: {calcular_edad(candidato['fecha_nacimiento'])}")
+                print(f"Biografía: {candidato['biografia']}")
+                print(f"Hobbies: {candidato['hobbies']}")
+                print("------------------------")
+        me_gusta = input("Ingrese el nombre del candidato que le gusta: ")
+        for candidato in estudiantes:
+            if candidato["nombre"] == me_gusta:
+                likes[estudiantes.index(estudiante)][estudiantes.index(candidato)] = 1
+                print("Like registrado con éxito.")
+                return
+        print("Candidato no encontrado.")
+    elif opcion == "2":
+        id_candidato = input("Ingrese el ID del candidato que desea reportar: ")
+        for candidato in estudiantes:
+            if candidato["nombre"] == id_candidato:
+                motivo = input("Ingrese el motivo del reporte: ")
+                reportes.append({
+                    "id_reportante": estudiante["nombre"],
+                    "id_reportado": candidato["nombre"],
+                    "motivo": motivo,
+                    "estado": 0
+                })
+                print("Reporte registrado con éxito.")
+                return
+        print("Candidato no encontrado.")
+
+# Función para calcular la edad de un candidato
+def calcular_edad(fecha_nacimiento):
+    from datetime import datetime
+    fecha_nacimiento = datetime.strptime(fecha_nacimiento, "%Y-%m-%d")
+    edad = datetime.now() - fecha_nacimiento
+    return edad.days // 365
+
+# Función para gestionar reportes
+def gestionar_reportes(moderador):
+    print("1. Ver reportes")
+    opcion = input("Ingrese la opción deseada: ")
+    if opcion == "1":
+        for reporte in reportes:
+            if reporte["estado"] == 0:
+                print(f"ID Reportante: {reporte['id_reportante']}")
+                print(f"ID Reportado: {reporte['id_reportado']}")
+                print(f"Motivo: {reporte['motivo']}")
+                print("------------------------")
+                accion = input("Ingrese la acción que desea tomar (I/B): ")
+                if accion.upper() == "I":
+                    reporte["estado"] = 2
+                    print("Reporte ignorado con éxito.")
+                elif accion.upper() == "B":
+                    reporte["estado"] = 1
+                    for estudiante in estudiantes:
+                        if estudiante["nombre"] == reporte["id_reportado"]:
+                            estudiante["estado"] = "INACTIVO"
+                            print("Cuenta de estudiante bloqueada con éxito.")
+                            return
+
+# Función para mostrar estadísticas
+def mostrar_estadisticas(estudiante):
+    print("Matcheados sobre el % posible: {:.2f}%".format(calcular_porcentaje_matcheos(estudiante)))
+    print("Likes dados y no recibidos: {}".format(calcular_likes_dados_no_recibidos(estudiante)))
+    print("Likes recibidos y no respondidos: {}".format(calcular_likes_recibidos_no_respondidos(estudiante)))
+
+# Función para calcular el porcentaje de matcheos
+def calcular_porcentaje_matcheos(estudiante):
+    matcheos = 0
+    for i in range(len(estudiantes)):
+        for j in range(len(estudiantes)):
+            if i != j and likes[i][j] == 1 and likes[j][i] == 1:
+                matcheos += 1
+    return (matcheos / (len(estudiantes) - 1)) * 100
+
+# Función para calcular los likes dados y no recibidos
+def calcular_likes_dados_no_recibidos(estudiante):
+    likes_dados = 0
+    for i in range(len(estudiantes)):
+        if likes[estudiantes.index(estudiante)][i] == 1 and likes[i][estudiantes.index(estudiante)] == 0:
+            likes_dados += 1
+    return likes_dados
+
+# Función para calcular los likes recibidos y no respondidos
+def calcular_likes_recibidos_no_respondidos(estudiante):
+    likes_recibidos = 0
+    for i in range(len(estudiantes)):
+        if likes[i][estudiantes.index(estudiante)] == 1 and likes[estudiantes.index(estudiante)][i] == 0:
+            likes_recibidos += 1
+    return likes_recibidos
+
+# Función principal
+def main():
+    inicializar_likes()
+    while True:
+        print("1. Registrar estudiante")
+        print("2. Registrar moderador")
+        print("3. Loguear usuario")
+        print("4. Salir")
+        opcion = input("Ingrese la opción deseada: ")
+        if opcion == "1":
+            registrar_estudiante()
+        elif opcion == "2":
+            registrar_moderador()
+        elif opcion == "3":
+            usuario = loguear_usuario()
+            if usuario:
+                if usuario["tipo"] == "E":
+                    estudiante = usuario
+                    while True:
+                        print("1. Gestionar mi perfil")
+                        print("2. Gestionar candidatos")
+                        print("3. Ver estadísticas")
+                        print("4. Salir")
+                        opcion = input("Ingrese la opción deseada: ")
+                        if opcion == "1":
+                            gestionar_perfil_estudiante(estudiante)
+                        elif opcion == "2":
+                            gestionar_candidatos(estudiante)
+                        elif opcion == "3":
+                            mostrar_estadisticas(estudiante)
+                        elif opcion == "4":
+                            break
+                elif usuario["tipo"] == "M":
+                    moderador = usuario
+                    while True:
+                        print("1. Gestionar reportes")
+                        print("2. Salir")
+                        opcion = input("Ingrese la opción deseada: ")
+                        if opcion == "1":
+                            gestionar_reportes(moderador)
+                        elif opcion == "2":
+                            break
+        elif opcion == "4":
+            break
+
+if __name__ == "__main__":
+    main()
